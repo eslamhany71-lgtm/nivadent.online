@@ -15,145 +15,516 @@
             --light-bg: #f8fafc;
             --border: #e2e8f0;
             --success: #10b981;
-            --lock: #gbf7d0;
+            --danger: #ef4444;
+            --lock-bg: #dcfce7;
         }
 
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Tajawal', sans-serif; }
-        body { background-color: var(--light-bg); color: var(--dark); padding: 40px 20px; }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Tajawal', sans-serif;
+        }
 
-        .checkout-wrapper { max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: 1fr 400px; gap: 30px; }
+        body {
+            background-color: var(--light-bg);
+            color: var(--dark);
+            padding: 40px 20px;
+        }
 
-        /* 🔒 الجزء الأيمن: الفاتورة والملخص */
-        .summary-box { background: white; border-radius: 16px; padding: 30px; border: 1px solid var(--border); box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); height: fit-content; }
-        .summary-title { font-size: 20px; font-weight: 800; margin-bottom: 20px; padding-bottom: 10px; border-bottom: 2px solid var(--light-bg); display: flex; align-items: center; gap: 8px; }
-        
-        .summary-row { display: flex; justify-content: space-between; margin-bottom: 15px; font-size: 15px; color: var(--slate); }
-        .summary-row.total { font-size: 22px; font-weight: 900; color: var(--dark); padding-top: 15px; border-top: 2px dashed var(--border); margin-top: 15px; }
+        .checkout-wrapper {
+            max-width: 1100px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 30px;
+        }
 
-        .limits-list { list-style: none; margin-top: 20px; background: var(--light-bg); padding: 15px; border-radius: 10px; font-size: 13px; color: var(--gray); }
-        .limits-list li { margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+        /* الجزء الأيمن: الفاتورة والملخص */
+        .summary-box {
+            background: #ffffff;
+            border-radius: 16px;
+            padding: 30px;
+            border: 1px solid var(--border);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            height: fit-content;
+        }
 
-        /* 💳 الجزء الأيسر: شاشة البنك وبوابة الدفع */
-        .payment-box { background: white; border-radius: 16px; border: 1px solid var(--border); box-shadow: 0 10px 15px -3px rgba(0,0,0,0.05); overflow: hidden; display: flex; flex-direction: column; }
-        .payment-header { background: var(--dark); color: white; padding: 20px 30px; display: flex; justify-content: space-between; align-items: center; }
-        .payment-header h2 { font-size: 18px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
-        .secure-badge { background: rgba(16, 185, 129, 0.2); color: var(--success); padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: bold; border: 1px solid var(--success); }
+        .summary-title {
+            font-size: 20px;
+            font-weight: 800;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--light-bg);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
 
-        .payment-body { padding: 40px 30px; flex: 1; }
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            font-size: 15px;
+            color: var(--slate);
+        }
 
-        /* خيارات طرق الدفع الجديدة */
-        .method-options-container { display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px; }
-        .method-card { display: flex; align-items: center; justify-content: space-between; padding: 18px 20px; border: 2px solid var(--border); border-radius: 12px; cursor: pointer; transition: 0.2s ease-in-out; }
-        .method-card:hover:not(.disabled) { border-color: var(--primary); background: #fafafa; }
-        .method-card.selected { border-color: var(--primary); background: #f0f9ff; }
-        .method-card.disabled { opacity: 0.5; cursor: not-allowed; background: #f1f5f9; }
-        
-        .method-meta { display: flex; align-items: center; gap: 12px; }
-        .method-icon { font-size: 24px; }
-        .method-title { font-weight: bold; font-size: 15px; color: var(--dark); }
-        .method-badge { background: #fee2e2; color: #ef4444; font-size: 11px; font-weight: bold; padding: 2px 8px; border-radius: 20px; }
+        .summary-row.total {
+            font-size: 22px;
+            font-weight: 900;
+            color: var(--dark);
+            padding-top: 15px;
+            border-top: 2px dashed var(--border);
+            margin-top: 15px;
+        }
 
-        .wallet-input-wrapper { display: none; background: var(--light-bg); border: 1px solid var(--border); padding: 15px; border-radius: 10px; margin-top: -5px; margin-bottom: 15px; animation: fadeIn 0.3s ease; }
-        .wallet-input-wrapper label { display: block; font-size: 13px; font-weight: bold; margin-bottom: 6px; color: var(--slate); }
-        .wallet-input-wrapper input { width: 100%; padding: 10px; border: 2px solid var(--border); border-radius: 8px; outline: none; font-size: 15px; text-align: left; }
-        .wallet-input-wrapper input:focus { border-color: var(--primary); }
+        .limits-list {
+            list-style: none;
+            margin-top: 20px;
+            background: var(--light-bg);
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 13px;
+            color: var(--gray);
+        }
 
-        /* ستايل نظام الدفع اليدوي المعدل (الرقم المرجعي) */
-        .manual-payment-box { display: none; background: #f8fafc; border: 1px dashed var(--primary); padding: 20px; border-radius: 10px; margin-top: -5px; margin-bottom: 15px; animation: fadeIn 0.3s ease; }
-        .transfer-info { margin-bottom: 15px; font-size: 14px; color: var(--slate); line-height: 1.6; }
-        .transfer-info ul { list-style: none; padding-right: 5px; margin-top: 10px; }
-        .transfer-info li { margin-bottom: 10px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-        .transfer-info li span { color: var(--primary-dark); font-family: monospace; font-size: 16px; background: #e0f2fe; padding: 4px 10px; border-radius: 6px; user-select: all; }
-        
-        .ref-input-wrapper { border-top: 1px solid var(--border); padding-top: 15px; margin-top: 10px; }
-        .ref-input-wrapper label { display: block; font-size: 13px; font-weight: bold; margin-bottom: 8px; color: var(--dark); }
-        .ref-input-wrapper input { width: 100%; padding: 12px; border: 2px solid var(--border); border-radius: 8px; outline: none; font-size: 16px; text-align: left; direction: ltr; font-family: monospace; font-weight: bold; }
-        .ref-input-wrapper input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.1); }
-        .ref-input-wrapper small { color: var(--gray); font-size: 12px; margin-top: 6px; display: block; line-height: 1.4; }
+        .limits-list li {
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
 
-        .btn-proceed-payment { width: 100%; padding: 16px; background: var(--primary); color: white; border: none; border-radius: 12px; font-size: 16px; font-weight: 800; cursor: pointer; transition: 0.2s; box-shadow: 0 4px 12px rgba(14, 165, 233, 0.3); display: flex; align-items: center; justify-content: center; gap: 8px; }
-        .btn-proceed-payment:hover { background: var(--primary-dark); transform: translateY(-2px); }
+        /* الجزء الأيسر: بوابة الدفع */
+        .payment-box {
+            background: #ffffff;
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
 
-        /* شاشة التحميل الافتراضية أثناء توليد جلسة الدفع البنكية */
-        .gateway-loader { text-align: center; padding: 60px 20px; display: none; flex-direction: column; align-items: center; gap: 15px; }
-        .spinner { width: 50px; height: 50px; border: 5px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: spin 1s linear infinite; }
+        .payment-header {
+            background: var(--dark);
+            color: #ffffff;
+            padding: 20px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
 
-        /* حاوية الـ Iframe الخاص بـ Paymob */
-        #payment-iframe-container { width: 100%; height: 600px; display: none; border: none; border-radius: 12px; box-shadow: inset 0 2px 4px rgba(0,0,0,0.06); }
+        .payment-header h2 {
+            font-size: 18px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
 
-        /* 🛡️ شريط الأمان السفلي */
-        .security-footer { grid-column: 1 / -1; display: flex; justify-content: center; gap: 40px; margin-top: 20px; border-top: 1px solid var(--border); padding-top: 20px; flex-wrap: wrap; }
-        .security-item { display: flex; align-items: center; gap: 10px; color: var(--gray); font-size: 13px; font-weight: 500; }
-        .security-icon { font-size: 20px; color: var(--success); }
+        .secure-badge {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--success);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            border: 1px solid var(--success);
+        }
 
-        @keyframes spin { to { transform: rotate(360deg); } }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+        .payment-body {
+            padding: 35px 30px;
+            flex: 1;
+        }
+
+        .gateway-note {
+            background: #f0f9ff;
+            border: 1px solid #bae6fd;
+            color: #0369a1;
+            padding: 12px 16px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 18px;
+            line-height: 1.5;
+        }
+
+        .method-options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .method-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 20px;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: 0.2s ease-in-out;
+            background: #ffffff;
+        }
+
+        .method-card:hover {
+            border-color: var(--primary);
+            background: #fafafa;
+        }
+
+        .method-card.selected {
+            border-color: var(--primary);
+            background: #f0f9ff;
+        }
+
+        .method-meta {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .method-icon {
+            font-size: 24px;
+        }
+
+        .method-title {
+            font-weight: 800;
+            font-size: 15px;
+            color: var(--dark);
+        }
+
+        .method-sub {
+            display: block;
+            font-size: 12px;
+            color: var(--gray);
+            margin-top: 2px;
+        }
+
+        .wallet-input-wrapper {
+            display: none;
+            background: var(--light-bg);
+            border: 1px solid var(--border);
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: -5px;
+            margin-bottom: 15px;
+            animation: fadeIn 0.25s ease;
+        }
+
+        .wallet-input-wrapper label {
+            display: block;
+            font-size: 13px;
+            font-weight: bold;
+            margin-bottom: 6px;
+            color: var(--slate);
+        }
+
+        .wallet-input-wrapper input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            outline: none;
+            font-size: 15px;
+            text-align: left;
+            direction: ltr;
+            background: #ffffff;
+        }
+
+        .wallet-input-wrapper input:focus {
+            border-color: var(--primary);
+        }
+
+        .manual-payment-box {
+            display: none;
+            background: #f8fafc;
+            border: 1px dashed var(--primary);
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: -5px;
+            margin-bottom: 15px;
+            animation: fadeIn 0.25s ease;
+        }
+
+        .transfer-info {
+            margin-bottom: 15px;
+            font-size: 14px;
+            color: var(--slate);
+            line-height: 1.6;
+        }
+
+        .transfer-info ul {
+            list-style: none;
+            padding-right: 5px;
+            margin-top: 10px;
+        }
+
+        .transfer-info li {
+            margin-bottom: 10px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .transfer-info li span {
+            color: var(--primary-dark);
+            font-family: monospace;
+            font-size: 15px;
+            background: #e0f2fe;
+            padding: 4px 10px;
+            border-radius: 6px;
+            user-select: all;
+        }
+
+        .ref-input-wrapper {
+            border-top: 1px solid var(--border);
+            padding-top: 15px;
+            margin-top: 10px;
+        }
+
+        .ref-input-wrapper label {
+            display: block;
+            font-size: 13px;
+            font-weight: bold;
+            margin-bottom: 8px;
+            color: var(--dark);
+        }
+
+        .ref-input-wrapper input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            outline: none;
+            font-size: 16px;
+            text-align: left;
+            direction: ltr;
+            font-family: monospace;
+            font-weight: bold;
+            background: #ffffff;
+        }
+
+        .ref-input-wrapper input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.1);
+        }
+
+        .ref-input-wrapper small {
+            color: var(--gray);
+            font-size: 12px;
+            margin-top: 6px;
+            display: block;
+            line-height: 1.4;
+        }
+
+        .btn-proceed-payment {
+            width: 100%;
+            padding: 16px;
+            background: var(--primary);
+            color: #ffffff;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 4px 12px rgba(14, 165, 233, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-proceed-payment:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+        }
+
+        .gateway-loader {
+            text-align: center;
+            padding: 50px 20px;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid var(--border);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        .fawry-reference-card {
+            background: #f0fdf4;
+            border: 1px solid #86efac;
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 10px;
+            text-align: center;
+        }
+
+        .fawry-code {
+            font-family: monospace;
+            font-size: 26px;
+            font-weight: 900;
+            color: #065f46;
+            background: #ffffff;
+            border: 1px dashed #10b981;
+            padding: 10px 18px;
+            border-radius: 8px;
+            display: inline-block;
+            margin: 12px 0;
+            user-select: all;
+        }
+
+        #payment-iframe-container {
+            width: 100%;
+            height: 600px;
+            display: none;
+            border: none;
+            border-radius: 12px;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.06);
+        }
+
+        .security-footer {
+            grid-column: 1 / -1;
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            margin-top: 20px;
+            border-top: 1px solid var(--border);
+            padding-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .security-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--gray);
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .security-icon {
+            font-size: 20px;
+            color: var(--success);
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
 
         @media (max-width: 992px) {
-            .checkout-wrapper { grid-template-columns: 1fr; }
-            .summary-box { order: -1; }
+            .checkout-wrapper {
+                grid-template-columns: 1fr;
+            }
+            .summary-box {
+                order: -1;
+            }
         }
     </style>
 </head>
 <body>
 
     <div class="checkout-wrapper">
-        
+
         <div class="payment-box">
             <div class="payment-header">
                 <h2>🔒 بوابة الدفع الإلكتروني المشفرة</h2>
                 <span class="secure-badge">اتصال آمن 256-bit SSL</span>
             </div>
-            
+
             <div class="payment-body">
                 <div id="payment-methods-selector">
+                    <div class="gateway-note">
+                        ✅ البوابة الإلكترونية الأساسية المعتمدة للسوق المصري: <strong>فوري (FawryPay)</strong> — بدلاً من Paymob، مع فصل مسار التحويل اليدوي (إنستا باي / محفظة / تحويل بنكي) لضمان تسجيل الطلبات بدقة.
+                    </div>
+
                     <h3 style="margin-bottom: 15px; font-weight: 800; font-size: 16px; color: var(--slate);">اختر طريقة الدفع المفضلة لديك:</h3>
-                    
+
                     <div class="method-options-container">
-                        <div class="method-card selected" onclick="selectPaymentUI('visa')">
+                        <div class="method-card selected" id="card-fawry_card" onclick="selectPaymentUI('fawry_card')">
                             <div class="method-meta">
                                 <span class="method-icon">💳</span>
-                                <span class="method-title">بطاقة ائتمانية (فيزا / ماستركارد)</span>
+                                <div>
+                                    <span class="method-title">بطاقة ائتمانية / الدفع عبر فوري (FawryPay)</span>
+                                    <span class="method-sub">فيزا / ماستركارد أو كود سداد فوري</span>
+                                </div>
                             </div>
-                            <input type="radio" name="pay_method" id="rad-visa" value="visa" checked style="cursor: pointer;">
+                            <input type="radio" name="pay_method" id="rad-fawry_card" value="fawry_card" checked>
                         </div>
 
-                        <div class="method-card" onclick="selectPaymentUI('tap')">
+                        <div class="method-card" id="card-tap" onclick="selectPaymentUI('tap')">
                             <div class="method-meta">
                                 <span class="method-icon">🌍</span>
-                                <span class="method-title">البطاقات الخليجية / Apple Pay (بواسطة Tap)</span>
+                                <div>
+                                    <span class="method-title">البطاقات الخليجية / Apple Pay (بواسطة Tap)</span>
+                                    <span class="method-sub">مخصص للبطاقات الخليجية و Apple Pay</span>
+                                </div>
                             </div>
-                            <input type="radio" name="pay_method" id="rad-tap" value="tap" style="cursor: pointer;">
+                            <input type="radio" name="pay_method" id="rad-tap" value="tap">
                         </div>
 
-                        <div class="method-card" onclick="selectPaymentUI('wallet')">
+                        <div class="method-card" id="card-fawry_wallet" onclick="selectPaymentUI('fawry_wallet')">
                             <div class="method-meta">
                                 <span class="method-icon">📱</span>
-                                <span class="method-title">المحافظ الإلكترونية (من خلال البوابة)</span>
+                                <div>
+                                    <span class="method-title">المحافظ الإلكترونية (عبر فوري FawryPay)</span>
+                                    <span class="method-sub">فودافون كاش / أورانج كاش / اتصالات كاش / محافظ البنوك</span>
+                                </div>
                             </div>
-                            <input type="radio" name="pay_method" id="rad-wallet" value="wallet" style="cursor: pointer;">
+                            <input type="radio" name="pay_method" id="rad-fawry_wallet" value="fawry_wallet">
                         </div>
 
-                        <div class="method-card" onclick="selectPaymentUI('paypal')">
+                        <div class="method-card" id="card-paypal" onclick="selectPaymentUI('paypal')">
                             <div class="method-meta">
                                 <span class="method-icon">🇺🇸</span>
-                                <span class="method-title">حساب بايبال البنكي (PayPal)</span>
+                                <div>
+                                    <span class="method-title">حساب بايبال (PayPal)</span>
+                                    <span class="method-sub">مسار دفع دولي مستقل عبر PayPal</span>
+                                </div>
                             </div>
-                            <input type="radio" name="pay_method" id="rad-paypal" value="paypal" style="cursor: pointer;">
+                            <input type="radio" name="pay_method" id="rad-paypal" value="paypal">
                         </div>
 
-                        <div class="method-card" onclick="selectPaymentUI('manual')">
+                        <div class="method-card" id="card-manual" onclick="selectPaymentUI('manual')">
                             <div class="method-meta">
                                 <span class="method-icon">🏦</span>
-                                <span class="method-title">تحويل بنكي / محافظ (تأكيد يدوي)</span>
+                                <div>
+                                    <span class="method-title">تحويل بنكي / إنستا باي / محافظ (تأكيد يدوي)</span>
+                                    <span class="method-sub">تسجيل الرقم المرجعي ومراجعة الإدارة</span>
+                                </div>
                             </div>
-                            <input type="radio" name="pay_method" id="rad-manual" value="manual" style="cursor: pointer;">
+                            <input type="radio" name="pay_method" id="rad-manual" value="manual">
                         </div>
                     </div>
 
                     <div class="wallet-input-wrapper" id="wallet-field-box">
                         <label for="wallet_number">أدخل رقم المحفظة الإلكترونية (11 رقم):</label>
-                        <input type="tel" id="wallet_number" placeholder="01xxxxxxxxx" maxlength="11" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                        <input
+                            type="tel"
+                            id="wallet_number"
+                            placeholder="01xxxxxxxxx"
+                            maxlength="11"
+                            oninput="this.value = this.value.replace(/[^0-9]/g, '')"
+                        >
                     </div>
 
                     <div class="manual-payment-box" id="manual-payment-box">
@@ -163,22 +534,36 @@
                                 <li>⚡ إنستاباي (InstaPay): <span>eslam.hany24@instapay</span></li>
                                 <li>📱 فودافون كاش: <span>01149079451</span></li>
                             </ul>
-                            <p style="font-size: 12px; color: var(--gray); margin-top: 8px;">* بعد إتمام التحويل، ستصلك رسالة من البنك أو شبكة المحمول تحتوي على "الرقم المرجعي" (Transaction ID).</p>
+                            <p style="font-size: 12px; color: var(--gray); margin-top: 8px;">
+                                * بعد إتمام التحويل، أدخل الرقم المرجعي للعملية (Transaction ID) ليتم تسجيل الطلب ومراجعته من الإدارة.
+                            </p>
                         </div>
                         <div class="ref-input-wrapper">
                             <label for="transfer_reference">🔢 أدخل الرقم المرجعي للعملية (Transaction ID):</label>
-                            <input type="text" id="transfer_reference" placeholder="مثال: 9876543210" maxlength="25" oninput="this.value = this.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase()">
-                            <small>* يجب ألا يقل عن 6 أرقام/حروف. تأكد من إدخاله بشكل صحيح لضمان سرعة تفعيل الباقة.</small>
+                            <input
+                                type="text"
+                                id="transfer_reference"
+                                placeholder="مثال: 9876543210"
+                                maxlength="25"
+                                oninput="this.value = this.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase()"
+                            >
+                            <small>* يجب ألا يقل عن 6 أحرف/أرقام إنجليزية بدون مسافات أو رموز خاصة.</small>
                         </div>
                     </div>
 
-                    <button class="btn-proceed-payment" onclick="startSecurePaymentProcess()">الانتقال للدفع / تأكيد الطلب 🚀</button>
+                    <button type="button" class="btn-proceed-payment" onclick="startSecurePaymentProcess()">
+                        الانتقال للدفع / تأكيد الطلب 🚀
+                    </button>
                 </div>
 
                 <div class="gateway-loader" id="gateway-loading-screen">
                     <div class="spinner"></div>
-                    <h3 id="loader-status-text" style="font-weight: 800; color: var(--dark);">جاري إنشاء اتصال آمن بـ البنك...</h3>
-                    <p style="color: var(--gray); font-size: 14px;">يرجى عدم إغلاق الشاشة أو عمل تحديث، يتم الآن فحص وتأمين قنوات تحويل الأموال.</p>
+                    <h3 id="loader-status-text" style="font-weight: 800; color: var(--dark);">
+                        جاري إنشاء جلسة الدفع الآمنة...
+                    </h3>
+                    <p style="color: var(--gray); font-size: 14px;">
+                        يرجى عدم إغلاق الصفحة أو عمل تحديث أثناء معالجة الطلب.
+                    </p>
                 </div>
 
                 <iframe id="payment-iframe-container" src=""></iframe>
@@ -187,7 +572,7 @@
 
         <div class="summary-box">
             <h3 class="summary-title">📄 ملخص الفاتورة</h3>
-            
+
             <div class="summary-row">
                 <span>اسم الباقة المختارة:</span>
                 <strong id="chk-plan-name" style="color: var(--primary-dark);">---</strong>
@@ -210,11 +595,13 @@
             </div>
 
             <ul class="limits-list">
-                <li style="font-weight: bold; color: var(--dark); margin-bottom: 10px;">📊 حدود وصلاحيات الحساب الفورية:</li>
-                <li>فروع العيادة المتاحة: <strong id="lim-branches" style="color:var(--dark);">0</strong></li>
-                <li>الحد الأقصى للمستخدمين: <strong id="lim-users" style="color:var(--dark);">0</strong></li>
-                <li>السعة الاستيعابية للمرضى: <strong id="lim-patients" style="color:var(--dark);">0</strong></li>
-                <li>رصيد رسائل الواتساب الممنوح: <strong id="lim-whatsapp" style="color:var(--dark);">0</strong></li>
+                <li style="font-weight: bold; color: var(--dark); margin-bottom: 10px; justify-content: flex-start;">
+                    📊 حدود وصلاحيات الحساب الفورية:
+                </li>
+                <li><span>فروع العيادة المتاحة:</span> <strong id="lim-branches" style="color:var(--dark);">0</strong></li>
+                <li><span>الحد الأقصى للمستخدمين:</span> <strong id="lim-users" style="color:var(--dark);">0</strong></li>
+                <li><span>السعة الاستيعابية للمرضى:</span> <strong id="lim-patients" style="color:var(--dark);">0</strong></li>
+                <li><span>رصيد رسائل الواتساب الممنوح:</span> <strong id="lim-whatsapp" style="color:var(--dark);">0</strong></li>
             </ul>
         </div>
 
@@ -237,157 +624,248 @@
 
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
-
     <script src="./js/firebase-config.js"></script>
 
     <script>
-        // دالة التحكم في شكل الاختيارات الرسومية
+        const PAYMENT_WORKER_URL = 'https://nivadent-payments.eslamhany71.workers.dev/';
+
+        let clinicId = '';
+        let userEmail = '';
+        let plan = null;
+
         function selectPaymentUI(method) {
             document.querySelectorAll('.method-card').forEach(card => card.classList.remove('selected'));
+
             const walletBox = document.getElementById('wallet-field-box');
             const manualBox = document.getElementById('manual-payment-box');
-            
-            // تصفير العرض
             walletBox.style.display = 'none';
             manualBox.style.display = 'none';
-            
-            if(method === 'visa') {
-                document.getElementById('rad-visa').checked = true;
-                document.getElementById('rad-visa').parentElement.classList.add('selected');
-            } else if(method === 'tap') { 
-                document.getElementById('rad-tap').checked = true;
-                document.getElementById('rad-tap').parentElement.classList.add('selected');
-            } else if(method === 'wallet') {
-                document.getElementById('rad-wallet').checked = true;
-                document.getElementById('rad-wallet').parentElement.classList.add('selected');
+
+            const radioMap = {
+                fawry_card: 'rad-fawry_card',
+                tap: 'rad-tap',
+                fawry_wallet: 'rad-fawry_wallet',
+                paypal: 'rad-paypal',
+                manual: 'rad-manual'
+            };
+
+            const targetRadioId = radioMap[method] || 'rad-fawry_card';
+            const radioEl = document.getElementById(targetRadioId);
+            if (radioEl) {
+                radioEl.checked = true;
+                const parentCard = radioEl.closest('.method-card');
+                if (parentCard) parentCard.classList.add('selected');
+            }
+
+            if (method === 'fawry_wallet') {
                 walletBox.style.display = 'block';
-            } else if(method === 'paypal') {
-                document.getElementById('rad-paypal').checked = true;
-                document.getElementById('rad-paypal').parentElement.classList.add('selected');
-            } else if(method === 'manual') { // 🔴 إظهار حقل الرقم المرجعي 🔴
-                document.getElementById('rad-manual').checked = true;
-                document.getElementById('rad-manual').parentElement.classList.add('selected');
+            } else if (method === 'manual') {
                 manualBox.style.display = 'block';
             }
         }
 
-        // المتغيرات العالمية المجهزة للتحميل
-        let clinicId, userEmail, plan;
+        function showSelectorView() {
+            document.getElementById('gateway-loading-screen').style.display = 'none';
+            document.getElementById('payment-iframe-container').style.display = 'none';
+            document.getElementById('payment-methods-selector').style.display = 'block';
+        }
 
-        window.onload = async () => {
+        function showLoaderView(statusText) {
+            document.getElementById('payment-methods-selector').style.display = 'none';
+            document.getElementById('payment-iframe-container').style.display = 'none';
+            document.getElementById('gateway-loading-screen').style.display = 'flex';
+            if (statusText) {
+                document.getElementById('loader-status-text').innerText = statusText;
+            }
+        }
+
+        window.onload = () => {
             const isAr = (localStorage.getItem('preferredLang') || 'ar') === 'ar';
-            
-            // 1. جلب بيانات العيادة والاشتراك المخزنة
-            clinicId = sessionStorage.getItem('clinicId');
-            userEmail = sessionStorage.getItem('userEmail') || 'info@nivadent.com';
+
+            clinicId = (sessionStorage.getItem('clinicId') || '').trim();
+            userEmail = (sessionStorage.getItem('userEmail') || 'info@nivadent.com').trim();
             const cachedPlanData = sessionStorage.getItem('selectedCheckoutPlan');
 
             if (!clinicId || clinicId === 'default' || !cachedPlanData) {
-                alert(isAr ? "⚠️ خطأ أمني: لم يتم العثور على جلسة اشتراك صالحة. يرجى إعادة اختيار الباقة." : "Invalid session.");
+                alert(isAr
+                    ? "⚠️ خطأ أمني: لم يتم العثور على جلسة اشتراك صالحة. يرجى إعادة اختيار الباقة."
+                    : "Invalid session. Please select a plan again."
+                );
                 window.location.href = 'pricing.html';
                 return;
             }
 
-            plan = JSON.parse(cachedPlanData);
-
-            // 2. تعبئة تفاصيل الفاتورة على واجهة المستخدم
-            document.getElementById('chk-plan-name').innerText = plan.planId.toUpperCase();
-            document.getElementById('chk-plan-duration').innerText = plan.durationText;
-            document.getElementById('chk-clinic-id').innerText = clinicId;
-            document.getElementById('chk-plan-price').innerText = plan.price.toLocaleString();
-
-            document.getElementById('lim-branches').innerText = plan.limits.branches;
-            document.getElementById('lim-users').innerText = plan.limits.users;
-            document.getElementById('lim-patients').innerText = plan.limits.patients.toLocaleString();
-            document.getElementById('lim-whatsapp').innerText = plan.limits.whatsapp.toLocaleString();
-
-            // 3. لو الباقة مجانية (تريال) نحول فوراً للملف المايسترو بدون خيارات الدفع البنكية
-            if (plan.price === 0) {
-                document.getElementById('payment-methods-selector').style.display = 'none';
-                document.getElementById('gateway-loading-screen').style.display = 'flex';
-                setTimeout(() => {
-                    alert(isAr ? "🎁 تم اختيار الباقة التجريبية بنجاح! جاري تحويلك لتفعيل الحساب..." : "Trial selected.");
-                    window.location.href = `subscription.html?success=true&plan=${plan.planId}&pkg=${plan.packageType}&price=0&id=TRIAL_${Date.now()}`;
-                }, 1500);
-            }
-        };
-
-        // 🔴 دالة إطلاق المعاملة الآمنة بناءً على خيار الدكتور 🔴
-        async function startSecurePaymentProcess() {
-            const isAr = (localStorage.getItem('preferredLang') || 'ar') === 'ar';
-            const selectedMethod = document.querySelector('input[name="pay_method"]:checked').value;
-            let walletNumber = "";
-
-            // 🟢 التوجيه المباشر لوظيفة الرقم المرجعي 🟢
-            if (selectedMethod === 'manual') {
-                processManualPaymentWithReference(clinicId, userEmail, plan);
+            try {
+                plan = JSON.parse(cachedPlanData);
+            } catch (e) {
+                alert(isAr ? "⚠️ بيانات الباقة غير صالحة. يرجى إعادة المحاولة." : "Invalid plan data.");
+                window.location.href = 'pricing.html';
                 return;
             }
 
-            // لو اختار محفظة، لازم نتأكد من صحة رقم الهاتف
-            if(selectedMethod === 'wallet') {
+            const safePrice = Number(plan.price) || 0;
+            const limits = plan.limits || {};
+
+            document.getElementById('chk-plan-name').innerText = String(plan.planId || '').toUpperCase();
+            document.getElementById('chk-plan-duration').innerText = plan.durationText || '---';
+            document.getElementById('chk-clinic-id').innerText = clinicId;
+            document.getElementById('chk-plan-price').innerText = safePrice.toLocaleString();
+
+            document.getElementById('lim-branches').innerText = limits.branches ?? 0;
+            document.getElementById('lim-users').innerText = limits.users ?? 0;
+            document.getElementById('lim-patients').innerText = Number(limits.patients ?? 0).toLocaleString();
+            document.getElementById('lim-whatsapp').innerText = Number(limits.whatsapp ?? 0).toLocaleString();
+
+            if (safePrice === 0) {
+                showLoaderView(isAr ? "🎁 جاري تجهيز الباقة التجريبية..." : "Preparing trial plan...");
+                setTimeout(() => {
+                    window.location.href = `subscription.html?plan=${encodeURIComponent(plan.planId)}&pkg=${encodeURIComponent(plan.packageType || 'trial_7')}&price=0&ref=TRIAL_${Date.now()}`;
+                }, 1200);
+            }
+        };
+
+        async function startSecurePaymentProcess() {
+            const isAr = (localStorage.getItem('preferredLang') || 'ar') === 'ar';
+            const checkedRadio = document.querySelector('input[name="pay_method"]:checked');
+            const selectedMethod = checkedRadio ? checkedRadio.value : 'fawry_card';
+
+            if (!plan || !clinicId) {
+                alert(isAr ? "⚠️ بيانات الجلسة غير مكتملة." : "Incomplete session data.");
+                window.location.href = 'pricing.html';
+                return;
+            }
+
+            if (selectedMethod === 'manual') {
+                await processManualPaymentWithReference(clinicId, userEmail, plan);
+                return;
+            }
+
+            let walletNumber = '';
+            if (selectedMethod === 'fawry_wallet') {
                 walletNumber = document.getElementById('wallet_number').value.trim();
-                if(walletNumber.length !== 11) {
-                    alert(isAr ? "❌ يرجى إدخال رقم محفظة إلكترونية صحيح مكون من 11 رقم (مثال: 010xxxxxxxx)" : "❌ Please enter a valid 11-digit wallet number.");
+                if (!/^01[0125][0-9]{8}$/.test(walletNumber)) {
+                    alert(isAr
+                        ? "❌ يرجى إدخال رقم محفظة إلكترونية مصري صحيح مكون من 11 رقم (مثال: 010xxxxxxxx)."
+                        : "❌ Please enter a valid 11-digit Egyptian wallet number."
+                    );
                     return;
                 }
             }
 
-            // إخفاء صندوق الاختيارات وإظهار شاشة التحميل للاتصال بالـ Worker
-            document.getElementById('payment-methods-selector').style.display = 'none';
-            document.getElementById('gateway-loading-screen').style.display = 'flex';
+            const providerMap = {
+                fawry_card: 'fawry',
+                fawry_wallet: 'fawry',
+                tap: 'tap',
+                paypal: 'paypal'
+            };
+
+            const gatewayProvider = providerMap[selectedMethod] || 'fawry';
+
+            showLoaderView(isAr
+                ? "جاري إنشاء اتصال آمن ببوابة الدفع..."
+                : "Connecting to payment gateway..."
+            );
 
             try {
-                // الاتصال بـ Cloudflare Worker الإنتاجي والمؤمن
-                const paymentResponse = await fetch('https://nivadent-payments.eslamhany71.workers.dev/', {
+                const paymentResponse = await fetch(PAYMENT_WORKER_URL, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                         clinicId: clinicId,
                         email: userEmail,
                         planId: plan.planId,
-                        paymentMethod: selectedMethod, 
-                        walletNumber: walletNumber      
+                        packageType: plan.packageType || 'subscription',
+                        amount: Number(plan.price) || 0,
+                        provider: gatewayProvider,
+                        paymentMethod: selectedMethod,
+                        walletNumber: walletNumber
                     })
                 });
+
+                if (!paymentResponse.ok) {
+                    throw new Error(`HTTP_${paymentResponse.status}`);
+                }
 
                 const paymentData = await paymentResponse.json();
                 console.log("PAYMENT ROUTER RESPONSE:", paymentData);
 
-                if (!paymentData.success) {
-                    throw new Error(paymentData.error || "Failed generating payment session");
+                if (!paymentData || !paymentData.success) {
+                    const errMsg = paymentData && paymentData.error
+                        ? paymentData.error
+                        : (isAr
+                            ? "تعذر بدء عملية الدفع لهذه الطريقة حالياً. جرّب طريقة أخرى أو التحويل اليدوي."
+                            : "Unable to initialize payment for this method.");
+                    alert("❌ " + errMsg);
+                    showSelectorView();
+                    return;
                 }
 
-                // 🔄 التوجيه الذكي بناءً على رد الـ Worker
-                if (paymentData.type === 'redirect') {
-                    document.getElementById('loader-status-text').innerText = isAr ? "جاري تحويلك لصفحة التأمين البنكي الخارجية..." : "Redirecting to secure bank portal...";
-                    setTimeout(() => {
-                        window.location.href = paymentData.redirectUrl;
-                    }, 1000);
-                } 
-                else if (paymentData.type === 'iframe') {
+                // 1. تحويل مباشر لصفحة الدفع (FawryPay / Tap / PayPal)
+                if (paymentData.type === 'redirect' && paymentData.redirectUrl) {
+                    const currentUrl = window.location.href.split('#')[0].split('?')[0];
+                    if (paymentData.redirectUrl.trim() === currentUrl) {
+                        alert(isAr
+                            ? "❌ خطأ في رابط التوجيه: تم إرجاع نفس صفحة الدفع بدلاً من رابط البوابة."
+                            : "❌ Invalid redirect URL returned by payment router."
+                        );
+                        showSelectorView();
+                        return;
+                    }
+
+                    document.getElementById('loader-status-text').innerText = isAr
+                        ? "جاري تحويلك إلى بوابة الدفع الآمنة..."
+                        : "Redirecting to secure payment portal...";
+                    window.location.href = paymentData.redirectUrl;
+                    return;
+                }
+
+                // 2. كود سداد فوري (Fawry Reference Code)
+                if (paymentData.type === 'fawry_reference' && paymentData.referenceNumber) {
+                    document.getElementById('gateway-loading-screen').innerHTML = `
+                        <div class="fawry-reference-card">
+                            <div style="font-size: 46px;">🧾</div>
+                            <h3 style="font-weight: 900; color: var(--dark); margin-top: 8px;">تم إصدار كود الدفع عبر فوري (FawryPay)</h3>
+                            <p style="color: var(--gray); font-size: 14px; margin-top: 6px;">استخدم الرقم المرجعي التالي للسداد في المدة المحددة:</p>
+                            <div class="fawry-code">${String(paymentData.referenceNumber)}</div>
+                            <p style="font-size: 13px; color: var(--slate);">المبلغ المستحق: <strong>${Number(plan.price || 0).toLocaleString()} ج.م</strong></p>
+                            <button type="button" onclick="window.location.href='home.html'" style="margin-top: 18px; width: 100%; max-width: 280px; padding: 12px; background: var(--dark); color: #fff; border: none; border-radius: 10px; font-weight: bold; cursor: pointer;">
+                                العودة للوحة التحكم
+                            </button>
+                        </div>
+                    `;
+                    return;
+                }
+
+                // 3. تضمين iframe إن وجد رابط مباشر من الاستجابة
+                if (paymentData.type === 'iframe' && paymentData.iframeUrl) {
                     document.getElementById('gateway-loading-screen').style.display = 'none';
                     const iframeContainer = document.getElementById('payment-iframe-container');
-                    iframeContainer.src = `https://accept.paymob.com/api/acceptance/iframes/${paymentData.iframeId}?payment_token=${paymentData.paymentToken}`;
+                    iframeContainer.src = paymentData.iframeUrl;
                     iframeContainer.style.display = 'block';
+                    return;
                 }
+
+                // أي رد غير متوقع يمنع الدخول في loop ويرجع المستخدم لاختيار الطريقة
+                alert(isAr
+                    ? "⚠️ تم استلام استجابة غير مكتملة من بوابة الدفع. يرجى المحاولة مرة أخرى أو اختيار التحويل اليدوي."
+                    : "⚠️ Incomplete response from payment gateway."
+                );
+                showSelectorView();
 
             } catch (err) {
                 console.error("Payment Gateway Connection Failed:", err);
-                alert(isAr ? "❌ فشل الاتصال بخوادم البنك المحمية. يرجى التحقق من الشبكة وإعادة المحاولة." : "Bank connection failure.");
-                document.getElementById('gateway-loading-screen').style.display = 'none';
-                document.getElementById('payment-methods-selector').style.display = 'block';
+                alert(isAr
+                    ? "❌ تعذر الاتصال ببوابة الدفع حالياً. تحقق من الاتصال بالإنترنت أو استخدم التحويل اليدوي (إنستا باي / فودافون كاش)."
+                    : "❌ Failed to connect to payment gateway."
+                );
+                showSelectorView();
             }
         }
 
-        // =========================================================================================
-        // 🟢 سكربت معالجة الرقم المرجعي وتسجيله في Firestore بدون Storage 🟢
-        // =========================================================================================
-        async function processManualPaymentWithReference(clinicId, userEmail, plan) {
+        async function processManualPaymentWithReference(clinicIdVal, emailVal, planObj) {
             const isAr = (localStorage.getItem('preferredLang') || 'ar') === 'ar';
             const refInput = document.getElementById('transfer_reference').value.trim();
-            
-            // 1. التحقق من قوة وسلامة الرقم المرجعي
+
             if (!refInput) {
                 alert(isAr ? "❌ يرجى إدخال الرقم المرجعي لعملية التحويل أولاً." : "❌ Please enter the transaction reference number.");
                 return;
@@ -398,49 +876,68 @@
                 return;
             }
 
-            // التحقق بالـ Regex: حروف إنجليزية وأرقام فقط (بدون مسافات أو رموز)
             const strictRegex = /^[a-zA-Z0-9]+$/;
             if (!strictRegex.test(refInput)) {
-                alert(isAr ? "❌ الرقم المرجعي يجب أن يحتوي على أرقام وحروف إنجليزية فقط (بدون مسافات أو رموز خاصة)." : "❌ Invalid format. Use only English letters and numbers.");
+                alert(isAr
+                    ? "❌ الرقم المرجعي يجب أن يحتوي على أرقام وحروف إنجليزية فقط (بدون مسافات أو رموز خاصة)."
+                    : "❌ Use only English letters and numbers."
+                );
                 return;
             }
 
-            // إخفاء الواجهة وإظهار التحميل
-            document.getElementById('payment-methods-selector').style.display = 'none';
-            document.getElementById('gateway-loading-screen').style.display = 'flex';
-            document.getElementById('loader-status-text').innerText = isAr ? "جاري تسجيل وتأمين طلب التفعيل..." : "Securing activation request...";
+            if (typeof firebase === 'undefined' || !firebase.apps || firebase.apps.length === 0) {
+                alert(isAr
+                    ? "❌ قاعدة البيانات غير مهيأة في هذه الصفحة (تحقق من ملف firebase-config.js)."
+                    : "❌ Firebase is not initialized on this page."
+                );
+                return;
+            }
+
+            showLoaderView(isAr ? "جاري تسجيل وتأمين طلب التفعيل..." : "Securing activation request...");
 
             try {
-                // 2. تسجيل الطلب في كوليكشن PendingPayments في Firestore (بدون Storage)
-                await firebase.firestore().collection("PendingPayments").add({
-                    clinicId: clinicId,
-                    userEmail: userEmail,
-                    planId: plan.planId,
-                    price: plan.price,
-                    packageType: plan.packageType || 'subscription',
-                    referenceNumber: refInput, // 🔴 حفظ الرقم المرجعي 🔴
-                    status: "قيد المراجعة", 
+                const payload = {
+                    clinicId: String(clinicIdVal || ''),
+                    userEmail: String(emailVal || 'info@nivadent.com'),
+                    planId: String(planObj.planId || ''),
+                    price: Number(planObj.price) || 0,
+                    packageType: String(planObj.packageType || 'subscription'),
+                    durationText: String(planObj.durationText || ''),
+                    limits: {
+                        branches: Number(planObj.limits?.branches) || 1,
+                        users: Number(planObj.limits?.users) || 3,
+                        patients: Number(planObj.limits?.patients) || 500,
+                        whatsapp: Number(planObj.limits?.whatsapp) || 50
+                    },
+                    paymentMethod: 'manual',
+                    referenceNumber: refInput,
+                    status: 'قيد المراجعة',
                     createdAt: firebase.firestore.FieldValue.serverTimestamp()
-                });
+                };
 
-                // 3. عرض شاشة النجاح لصاحب العيادة
+                await firebase.firestore().collection("PendingPayments").add(payload);
+
                 document.getElementById('gateway-loading-screen').innerHTML = `
                     <div style="font-size: 60px; margin-bottom: 10px;">✅</div>
                     <h3 style="font-weight: 800; color: var(--success);">تم استلام طلب التفعيل بنجاح!</h3>
-                    <p style="color: var(--gray); font-size: 15px; text-align: center; margin-top: 10px; max-width: 380px;">
-                        تم تسجيل طلبك بالرقم المرجعي <strong style="color: var(--primary-dark); font-family: monospace;">${refInput}</strong>.<br> ستقوم الإدارة بمراجعة العملية وتفعيل الباقة الخاصة بعيادتك في أقرب وقت.
+                    <p style="color: var(--gray); font-size: 15px; text-align: center; margin-top: 10px; max-width: 380px; line-height: 1.6;">
+                        تم تسجيل طلبك بالرقم المرجعي <strong style="color: var(--primary-dark); font-family: monospace;">${refInput}</strong>.<br>
+                        ستقوم الإدارة بمراجعة العملية وتفعيل الباقة الخاصة بعيادتك في أقرب وقت.
                     </p>
-                    <button onclick="window.location.href='home.html'" style="margin-top: 25px; width: 100%; max-width: 300px; padding: 14px; background: var(--dark); color: white; border: none; border-radius: 10px; font-weight: bold; font-size: 16px; cursor: pointer;">العودة للوحة التحكم</button>
+                    <button type="button" onclick="window.location.href='home.html'" style="margin-top: 25px; width: 100%; max-width: 300px; padding: 14px; background: var(--dark); color: #ffffff; border: none; border-radius: 10px; font-weight: bold; font-size: 16px; cursor: pointer;">
+                        العودة للوحة التحكم
+                    </button>
                 `;
-
             } catch (error) {
                 console.error("Reference Save Error:", error);
-                alert(isAr ? "❌ حدث خطأ أثناء الاتصال بقاعدة البيانات. تأكد من جودة الإنترنت وحاول مجدداً." : "❌ Error connecting to database.");
-                // إرجاع الواجهة في حالة الفشل
-                document.getElementById('gateway-loading-screen').style.display = 'none';
-                document.getElementById('payment-methods-selector').style.display = 'block';
+                const detail = error && error.message ? ` (${error.message})` : '';
+                alert(isAr
+                    ? `❌ تعذر حفظ الطلب في قاعدة البيانات${detail}. تحقق من صلاحيات Firestore أو جودة الاتصال.`
+                    : `❌ Database error${detail}.`
+                );
+                showSelectorView();
             }
-        };
+        }
     </script>
 </body>
 </html>
