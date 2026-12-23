@@ -199,6 +199,49 @@
             });
         };
 
+        // مزامنة وتحديث بيانات باقة growth تلقائياً من الكود إذا كانت مخزنة بنظام قديم (ربع سنوي / حدود قديمة)
+        async function syncClinicGrowthPlanIfNeeded(clinicRef, cData) {
+            const isLegacyGrowth =
+                cData.package === 'growth' ||
+                Number(cData.subPrice) === 1999 ||
+                cData.billingCycle === 'quarterly' ||
+                cData.package === 'quarterly';
+
+            if (!isLegacyGrowth) return cData;
+
+            const needsUpdate =
+                cData.package !== 'growth' ||
+                cData.billingCycle !== 'monthly' ||
+                Number(cData.subPrice) !== GROWTH_CONFIG.price ||
+                Number(cData.maxBranches) !== GROWTH_CONFIG.limits.branches ||
+                Number(cData.maxUsers) !== GROWTH_CONFIG.limits.users ||
+                Number(cData.maxPatients) !== GROWTH_CONFIG.limits.patients ||
+                Number(cData.maxWhatsapp) !== GROWTH_CONFIG.limits.whatsapp;
+
+            if (!needsUpdate) return cData;
+
+            const baseDate = cData.updatedAt && typeof cData.updatedAt.toDate === 'function'
+                ? cData.updatedAt.toDate()
+                : new Date();
+            const monthlyExpiry = new Date(baseDate);
+            monthlyExpiry.setMonth(monthlyExpiry.getMonth() + 1);
+
+            const patch = {
+                package: 'growth',
+                billingCycle: 'monthly',
+                subPrice: GROWTH_CONFIG.price,
+                maxBranches: GROWTH_CONFIG.limits.branches,
+                maxUsers: GROWTH_CONFIG.limits.users,
+                maxPatients: GROWTH_CONFIG.limits.patients,
+                maxWhatsapp: GROWTH_CONFIG.limits.whatsapp,
+                nextPaymentDate: monthlyExpiry,
+                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            };
+
+            await clinicRef.update(patch);
+            return { ...cData, ...patch, nextPaymentDate: monthlyExpiry };
+        }
+
         async function executeAutomatedUpgrade(clinicId, transactionId) {
             try {
                 const cachedPlan = sessionStorage.getItem('selectedCheckoutPlan');
@@ -295,9 +338,13 @@
 
         async function renderSubscriptionDashboard(clinicId) {
             try {
-                const clinicDoc = await db.collection("Clinics").doc(clinicId).get();
+                const clinicRef = db.collection("Clinics").doc(clinicId);
+                const clinicDoc = await clinicRef.get();
                 if (!clinicDoc.exists) return;
-                const cData = clinicDoc.data();
+                let cData = clinicDoc.data();
+
+                // تحديث تلقائي لحساب growth إذا كان متسجلاً بنظام قديم
+                cData = await syncClinicGrowthPlanIfNeeded(clinicRef, cData);
 
                 const [branchesSnap, usersSnap, patientsSnap] = await Promise.all([
                     db.collection("Branches").where("clinicId", "==", clinicId).get(),
