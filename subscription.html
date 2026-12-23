@@ -160,7 +160,7 @@
         const GROWTH_CONFIG = {
             planId: 'growth',
             price: 1999,
-            billingCycle: 'monthly', // اشتراك شهري (شهر واحد) وليس كل 3 شهور
+            billingCycle: 'monthly',
             durationMonths: 1,
             limits: {
                 branches: 3,
@@ -230,7 +230,6 @@
                     }
                 }
 
-                // تحديد مدة الاشتراك: باقة growth أصبحت شهرية (شهر واحد)
                 const billingType = isGrowth ? 'monthly' : plan.packageType;
                 const finalPrice = isGrowth ? GROWTH_CONFIG.price : plan.price;
                 const finalBranches = isGrowth ? GROWTH_CONFIG.limits.branches : (plan.limits?.branches || 1);
@@ -307,6 +306,7 @@
                 ]);
 
                 const isGrowth = cData.package === 'growth';
+                const isMonthlyCycle = isGrowth || cData.billingCycle === 'monthly';
 
                 const maxB = cData.maxBranches ?? (isGrowth ? 3 : (cData.package === 'yearly' ? 5 : (cData.package === 'lifetime' ? 10 : 1)));
                 const maxU = cData.maxUsers ?? (isGrowth ? 10 : 3);
@@ -320,7 +320,7 @@
 
                 let pkgName = cData.package ? cData.package.toUpperCase() : 'TRIAL';
                 if (cData.package === 'trial_7') pkgName = 'START (TRIAL)';
-                const cycleLabel = isGrowth ? ' • اشتراك شهري' : '';
+                const cycleLabel = isMonthlyCycle ? ' • اشتراك شهري' : '';
                 document.getElementById('sub-plan-title').innerText = `باقة ${pkgName}${cycleLabel}`;
 
                 if (cData.nextPaymentDate) {
