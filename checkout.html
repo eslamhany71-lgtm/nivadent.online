@@ -617,6 +617,27 @@
         let userEmail = '';
         let plan = null;
 
+        function normalizePlanObject(rawPlan) {
+            if (!rawPlan || typeof rawPlan !== 'object') return null;
+            const isGrowth = rawPlan.planId === 'growth' || rawPlan.packageType === 'growth';
+            if (!isGrowth) return rawPlan;
+
+            return {
+                ...rawPlan,
+                planId: 'growth',
+                packageType: 'monthly',
+                durationText: 'شهرياً',
+                durationMonths: 1,
+                price: 1999,
+                limits: {
+                    branches: 3,
+                    users: 10,
+                    patients: 20000,
+                    whatsapp: 2000
+                }
+            };
+        }
+
         function selectPaymentUI(method) {
             document.querySelectorAll('.method-card').forEach(card => card.classList.remove('selected'));
 
@@ -680,7 +701,8 @@
             }
 
             try {
-                plan = JSON.parse(cachedPlanData);
+                plan = normalizePlanObject(JSON.parse(cachedPlanData));
+                sessionStorage.setItem('selectedCheckoutPlan', JSON.stringify(plan));
             } catch (e) {
                 alert(isAr ? "⚠️ بيانات الباقة غير صالحة. يرجى إعادة المحاولة." : "Invalid plan data.");
                 window.location.href = 'pricing.html';
@@ -732,6 +754,73 @@
             );
         }
 
+        async function processManualPaymentWithReference(targetClinicId, fallbackEmail, selectedPlan) {
+            const isAr = (localStorage.getItem('preferredLang') || 'ar') === 'ar';
+            const refInput = document.getElementById('transfer_reference');
+            const refCode = (refInput ? refInput.value : '').trim().toUpperCase();
+
+            if (!/^[A-Z0-9]{6,25}$/.test(refCode)) {
+                alert(isAr
+                    ? "❌ يرجى إدخال رقم مرجعي صحيح للعملية (من 6 إلى 25 حرفاً أو رقماً إنجليزياً بدون مسافات)."
+                    : "❌ Please enter a valid transaction reference (6-25 alphanumeric characters)."
+                );
+                if (refInput) refInput.focus();
+                return;
+            }
+
+            if (typeof firebase === 'undefined' || !firebase.firestore) {
+                alert(isAr ? "⚠️ خدمة قاعدة البيانات غير متاحة حالياً." : "Firestore is unavailable.");
+                return;
+            }
+
+            showLoaderView(isAr
+                ? "جاري تسجيل طلب الدفع اليدوي وإرساله للمراجعة..."
+                : "Submitting manual payment request..."
+            );
+
+            try {
+                const db = firebase.firestore();
+                const authUser = firebase.auth ? firebase.auth().currentUser : null;
+                const resolvedEmail = (authUser && authUser.email) || fallbackEmail || 'info@nivadent.com';
+                const normalizedPlan = normalizePlanObject(selectedPlan);
+                const limits = normalizedPlan.limits || {};
+
+                await db.collection('PendingPayments').add({
+                    clinicId: targetClinicId,
+                    userEmail: resolvedEmail,
+                    planId: normalizedPlan.planId,
+                    packageType: normalizedPlan.packageType || 'monthly',
+                    durationText: normalizedPlan.durationText || 'شهرياً',
+                    durationMonths: normalizedPlan.durationMonths || 1,
+                    price: Number(normalizedPlan.price) || 0,
+                    limits: {
+                        branches: Number(limits.branches) || 1,
+                        users: Number(limits.users) || 3,
+                        patients: Number(limits.patients) || 500,
+                        whatsapp: Number(limits.whatsapp) || 100
+                    },
+                    paymentMethod: 'manual',
+                    referenceNumber: refCode,
+                    status: 'pending',
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+
+                alert(isAr
+                    ? `✅ تم تسجيل طلب الدفع بنجاح!\n🔢 الرقم المرجعي: ${refCode}\nسيتم مراجعته وتفعيل الباقة على حسابك فور التأكيد.`
+                    : `✅ Payment submitted! Reference: ${refCode}`
+                );
+
+                window.location.href = 'subscription.html';
+            } catch (err) {
+                console.error("Manual Payment Error:", err);
+                showSelectorView();
+                alert(isAr
+                    ? "❌ حدث خطأ أثناء تسجيل طلب الدفع اليدوي. يرجى المحاولة مرة أخرى."
+                    : "❌ Failed to submit manual payment."
+                );
+            }
+        }
+
         async function startSecurePaymentProcess() {
             const isAr = (localStorage.getItem('preferredLang') || 'ar') === 'ar';
             const checkedRadio = document.querySelector('input[name="pay_method"]:checked');
@@ -742,6 +831,8 @@
                 window.location.href = 'pricing.html';
                 return;
             }
+
+            plan = normalizePlanObject(plan);
 
             if (selectedMethod === 'manual') {
                 await processManualPaymentWithReference(clinicId, userEmail, plan);
@@ -782,7 +873,8 @@
                         clinicId: clinicId,
                         email: userEmail,
                         planId: plan.planId,
-                        packageType: plan.packageType || 'subscription',
+                        packageType: plan.packageType || 'monthly',
+                        durationMonths: plan.durationMonths || 1,
                         amount: Number(plan.price) || 0,
                         provider: gatewayProvider,
                         paymentMethod: selectedMethod,
@@ -854,89 +946,11 @@
 
             } catch (err) {
                 console.error("Payment Gateway Error:", err);
-                const reason = err && err.message ? err.message : 'UNKNOWN_ERROR';
-                alert(isAr
-                    ? `❌ تعذر إتمام طلب الدفع الإلكتروني (${reason}). يمكنك إعادة المحاولة أو استخدام التحويل اليدوي (إنستا باي / فودافون كاش).`
-                    : `❌ Payment request failed (${reason}).`
-                );
                 showSelectorView();
-            }
-        }
-
-        async function processManualPaymentWithReference(clinicIdVal, emailVal, planObj) {
-            const isAr = (localStorage.getItem('preferredLang') || 'ar') === 'ar';
-            const refInput = document.getElementById('transfer_reference').value.trim();
-
-            if (!refInput) {
-                alert(isAr ? "❌ يرجى إدخال الرقم المرجعي لعملية التحويل أولاً." : "❌ Please enter the transaction reference number.");
-                return;
-            }
-
-            if (refInput.length < 6) {
-                alert(isAr ? "❌ الرقم المرجعي غير صحيح (يجب ألا يقل عن 6 أرقام/حروف)." : "❌ Invalid reference number (min 6 chars).");
-                return;
-            }
-
-            const strictRegex = /^[a-zA-Z0-9]+$/;
-            if (!strictRegex.test(refInput)) {
                 alert(isAr
-                    ? "❌ الرقم المرجعي يجب أن يحتوي على أرقام وحروف إنجليزية فقط (بدون مسافات أو رموز خاصة)."
-                    : "❌ Use only English letters and numbers."
+                    ? `❌ تعذر إتمام الاتصال ببوابة الدفع حالياً (${err.message}). يمكنك تجربة الدفع اليدوي عبر إنستاباي أو المحافظ.`
+                    : `❌ Payment gateway error: ${err.message}`
                 );
-                return;
-            }
-
-            if (typeof firebase === 'undefined' || !firebase.apps || firebase.apps.length === 0) {
-                alert(isAr
-                    ? "❌ قاعدة البيانات غير مهيأة في هذه الصفحة (تحقق من ملف firebase-config.js)."
-                    : "❌ Firebase is not initialized on this page."
-                );
-                return;
-            }
-
-            showLoaderView(isAr ? "جاري تسجيل وتأمين طلب التفعيل..." : "Securing activation request...");
-
-            try {
-                const payload = {
-                    clinicId: String(clinicIdVal || ''),
-                    userEmail: String(emailVal || 'info@nivadent.com'),
-                    planId: String(planObj.planId || ''),
-                    price: Number(planObj.price) || 0,
-                    packageType: String(planObj.packageType || 'subscription'),
-                    durationText: String(planObj.durationText || ''),
-                    limits: {
-                        branches: Number(planObj.limits?.branches) || 1,
-                        users: Number(planObj.limits?.users) || 3,
-                        patients: Number(planObj.limits?.patients) || 500,
-                        whatsapp: Number(planObj.limits?.whatsapp) || 50
-                    },
-                    paymentMethod: 'manual',
-                    referenceNumber: refInput,
-                    status: 'قيد المراجعة',
-                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
-                };
-
-                await firebase.firestore().collection("PendingPayments").add(payload);
-
-                document.getElementById('gateway-loading-screen').innerHTML = `
-                    <div style="font-size: 60px; margin-bottom: 10px;">✅</div>
-                    <h3 style="font-weight: 800; color: var(--success);">تم استلام طلب التفعيل بنجاح!</h3>
-                    <p style="color: var(--gray); font-size: 15px; text-align: center; margin-top: 10px; max-width: 380px; line-height: 1.6;">
-                        تم تسجيل طلبك بالرقم المرجعي <strong style="color: var(--primary-dark); font-family: monospace;">${refInput}</strong>.<br>
-                        ستقوم الإدارة بمراجعة العملية وتفعيل الباقة الخاصة بعيادتك في أقرب وقت.
-                    </p>
-                    <button type="button" onclick="window.location.href='home.html'" style="margin-top: 25px; width: 100%; max-width: 300px; padding: 14px; background: var(--dark); color: #ffffff; border: none; border-radius: 10px; font-weight: bold; font-size: 16px; cursor: pointer;">
-                        العودة للوحة التحكم
-                    </button>
-                `;
-            } catch (error) {
-                console.error("Reference Save Error:", error);
-                const detail = error && error.message ? ` (${error.message})` : '';
-                alert(isAr
-                    ? `❌ تعذر حفظ الطلب في قاعدة البيانات${detail}. تأكد من قواعد أمان Firestore الخاصة بـ PendingPayments.`
-                    : `❌ Database error${detail}.`
-                );
-                showSelectorView();
             }
         }
     </script>
