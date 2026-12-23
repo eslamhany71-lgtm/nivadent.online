@@ -8,6 +8,7 @@
     <style>
         :root {
             --primary: #0ea5e9;
+            --primary-dark: #0284c7;
             --primary-bg: #f0f9ff;
             --dark: #0f172a;
             --slate: #1e293b;
@@ -156,7 +157,20 @@
     <script>
         const db = firebase.firestore();
 
-window.onload = () => {
+        const GROWTH_CONFIG = {
+            planId: 'growth',
+            price: 1999,
+            billingCycle: 'monthly', // اشتراك شهري (شهر واحد) وليس كل 3 شهور
+            durationMonths: 1,
+            limits: {
+                branches: 3,
+                users: 10,
+                patients: 20000,
+                whatsapp: 2000
+            }
+        };
+
+        window.onload = () => {
             firebase.auth().onAuthStateChanged(async (user) => {
                 if (user) {
                     const clinicId = sessionStorage.getItem('clinicId');
@@ -166,19 +180,13 @@ window.onload = () => {
                     }
 
                     const urlParams = new URLSearchParams(window.location.search);
-                    // 🔴 التعديل هنا: فحص القيمة "true" اللي بيبعتها بيموب
-                    const status = urlParams.get('success'); 
+                    const status = urlParams.get('success');
                     const transactionId = urlParams.get('id') || urlParams.get('tx_id');
 
-                    console.log("🔍 URL Status:", status); // كشاف عشان نشوف بيموب بعت إيه
-                    console.log("🔍 Transaction ID:", transactionId);
-
-                    // 🔴 تم تعديل الشرط عشان يقبل "true" أو "success"
                     if ((status === 'true' || status === 'success') && transactionId) {
                         document.getElementById('loader-text').innerText = "🎉 جاري التحقق البنكي وتأمين المعاملة...";
                         await executeAutomatedUpgrade(clinicId, transactionId);
-                    } 
-                    else if (status === 'true' && !transactionId) {
+                    } else if (status === 'true' && !transactionId) {
                         alert("⚠️ خطأ أمني: رقم المعاملة غير موجود في الرابط.");
                         window.location.href = 'pricing.html';
                         return;
@@ -189,24 +197,21 @@ window.onload = () => {
                     window.location.href = 'index.html';
                 }
             });
-        };;
+        };
 
-        // 🔴 دالة الترقية التلقائية الفورية وتعديل الـ Firestore بدون تدخلك 🔴
-// 🔴 دالة الترقية المؤمنة بالكامل ضد التلاعب والسرقة 🔴
-async function executeAutomatedUpgrade(clinicId, transactionId) {
+        async function executeAutomatedUpgrade(clinicId, transactionId) {
             try {
                 const cachedPlan = sessionStorage.getItem('selectedCheckoutPlan');
                 if (!cachedPlan) return;
 
                 const plan = JSON.parse(cachedPlan);
+                const isGrowth = plan.planId === 'growth' || plan.packageType === 'growth';
 
                 const clinicRef = db.collection("Clinics").doc(clinicId);
                 const clinicDoc = await clinicRef.get();
-                const cData = clinicDoc.data();
+                const cData = clinicDoc.data() || {};
 
-                // 🛡️ لو العيادة مسجلة قديم ومعندهاش كود، نولد لها واحد احتياطي
                 const accessCode = cData.accessCode || Math.floor(10000 + Math.random() * 90000).toString();
-
                 const isTrial = transactionId.startsWith('TRIAL_');
 
                 if (!isTrial) {
@@ -225,29 +230,39 @@ async function executeAutomatedUpgrade(clinicId, transactionId) {
                     }
                 }
 
+                // تحديد مدة الاشتراك: باقة growth أصبحت شهرية (شهر واحد)
+                const billingType = isGrowth ? 'monthly' : plan.packageType;
+                const finalPrice = isGrowth ? GROWTH_CONFIG.price : plan.price;
+                const finalBranches = isGrowth ? GROWTH_CONFIG.limits.branches : (plan.limits?.branches || 1);
+                const finalUsers = isGrowth ? GROWTH_CONFIG.limits.users : (plan.limits?.users || 3);
+                const finalPatients = isGrowth ? GROWTH_CONFIG.limits.patients : (plan.limits?.patients || 500);
+                const finalWhatsapp = isGrowth ? GROWTH_CONFIG.limits.whatsapp : (plan.limits?.whatsapp || 100);
+
                 const nextPayDate = new Date();
-                if (plan.packageType === 'monthly') nextPayDate.setMonth(nextPayDate.getMonth() + 1);
-                else if (plan.packageType === 'quarterly') nextPayDate.setMonth(nextPayDate.getMonth() + 3);
-                else if (plan.packageType === 'yearly') nextPayDate.setFullYear(nextPayDate.getFullYear() + 1);
-                else if (plan.packageType === 'trial_7') nextPayDate.setDate(nextPayDate.getDate() + 7);
-                else if (plan.packageType === 'lifetime') nextPayDate.setFullYear(nextPayDate.getFullYear() + 99);
+                if (billingType === 'monthly') nextPayDate.setMonth(nextPayDate.getMonth() + 1);
+                else if (billingType === 'quarterly') nextPayDate.setMonth(nextPayDate.getMonth() + 3);
+                else if (billingType === 'yearly') nextPayDate.setFullYear(nextPayDate.getFullYear() + 1);
+                else if (billingType === 'trial_7') nextPayDate.setDate(nextPayDate.getDate() + 7);
+                else if (billingType === 'lifetime') nextPayDate.setFullYear(nextPayDate.getFullYear() + 99);
+                else nextPayDate.setMonth(nextPayDate.getMonth() + 1);
 
                 await clinicRef.update({
-                    package: plan.packageType,
+                    package: isGrowth ? 'growth' : plan.packageType,
+                    billingCycle: billingType,
                     status: 'active',
-                    subPrice: plan.price,
-                    maxUsers: plan.limits.users,
-                    maxPatients: plan.limits.patients,
-                    maxWhatsapp: plan.limits.whatsapp,
+                    subPrice: finalPrice,
+                    maxBranches: finalBranches,
+                    maxUsers: finalUsers,
+                    maxPatients: finalPatients,
+                    maxWhatsapp: finalWhatsapp,
                     nextPaymentDate: nextPayDate,
                     lastTransactionId: transactionId,
-                    accessCode: accessCode, // تأكيد حفظ الكود في وثيقة العيادة
+                    accessCode: accessCode,
                     hasUsedTrial: true,
                     planType: firebase.firestore.FieldValue.delete(),
                     updatedAt: firebase.firestore.FieldValue.serverTimestamp()
                 });
 
-                // 🔴 التعديل الجوهري هنا: حفظ المستند برقم الـ accessCode (الـ 5 أرقام) مش الـ ID الطويل 🔴
                 await db.collection("clinicId").doc(accessCode).set({
                     clinicId: clinicId,
                     clinicName: cData.clinicName || "عيادة بدون اسم",
@@ -263,7 +278,7 @@ async function executeAutomatedUpgrade(clinicId, transactionId) {
                     clinicId: clinicId,
                     branchId: 'main',
                     title: "تم تفعيل الباقة بنجاح! 👑",
-                    message: `مرحباً بك في باقة ${plan.planId.toUpperCase()}! كود العيادة الخاص بك هو ${accessCode}`,
+                    message: `مرحباً بك في باقة ${(plan.planId || billingType).toUpperCase()}! كود العيادة الخاص بك هو ${accessCode}`,
                     type: "system",
                     isRead: false,
                     createdAt: firebase.firestore.FieldValue.serverTimestamp()
@@ -279,42 +294,40 @@ async function executeAutomatedUpgrade(clinicId, transactionId) {
             }
         }
 
-        // 📊 دالة جلب العدادات الحية وعمل الـ Count الحقيقي من قاعدة البيانات 📊
         async function renderSubscriptionDashboard(clinicId) {
             try {
-                // 1. قراءة وثيقة العيادة لمعرفة السعة المسموحة (Max Limits)
                 const clinicDoc = await db.collection("Clinics").doc(clinicId).get();
                 if (!clinicDoc.exists) return;
                 const cData = clinicDoc.data();
 
-                // 2. عمل جرد حقيقي وحي (Real-time Counts) من الكولكشنز لمعرفة الحالي (Current Usage)
                 const [branchesSnap, usersSnap, patientsSnap] = await Promise.all([
                     db.collection("Branches").where("clinicId", "==", clinicId).get(),
                     db.collection("Users").where("clinicId", "==", clinicId).get(),
                     db.collection("Patients").where("clinicId", "==", clinicId).get()
                 ]);
 
-                const maxB = cData.maxBranches || cData.package === 'growth' ? 3 : (cData.package === 'yearly' ? 5 : (cData.package === 'lifetime' ? 10 : 1));
-                const maxU = cData.maxUsers || 3;
-                const maxP = cData.maxPatients || 500;
-                const maxW = cData.maxWhatsapp || 100;
+                const isGrowth = cData.package === 'growth';
 
-                const currentB = branchesSnap.size + 1; // +1 لحساب الفرع الرئيسي التلقائي
+                const maxB = cData.maxBranches ?? (isGrowth ? 3 : (cData.package === 'yearly' ? 5 : (cData.package === 'lifetime' ? 10 : 1)));
+                const maxU = cData.maxUsers ?? (isGrowth ? 10 : 3);
+                const maxP = cData.maxPatients ?? (isGrowth ? 20000 : 500);
+                const maxW = cData.maxWhatsapp ?? (isGrowth ? 2000 : 100);
+
+                const currentB = branchesSnap.size + 1;
                 const currentU = usersSnap.size;
                 const currentP = patientsSnap.size;
-                const currentW = cData.usedWhatsapp || 0; // يتم زيادته برمجياً مع كل رسالة واتساب تطير
+                const currentW = cData.usedWhatsapp || 0;
 
-                // 3. طباعة وتعبئة النصوص على الشاشة بجدارة واحترافية
                 let pkgName = cData.package ? cData.package.toUpperCase() : 'TRIAL';
-                if(cData.package === 'trial_7') pkgName = 'START (TRIAL)';
-                document.getElementById('sub-plan-title').innerText = `باقة ${pkgName}`;
-                
+                if (cData.package === 'trial_7') pkgName = 'START (TRIAL)';
+                const cycleLabel = isGrowth ? ' • اشتراك شهري' : '';
+                document.getElementById('sub-plan-title').innerText = `باقة ${pkgName}${cycleLabel}`;
+
                 if (cData.nextPaymentDate) {
                     const exp = typeof cData.nextPaymentDate.toDate === 'function' ? cData.nextPaymentDate.toDate() : new Date(cData.nextPaymentDate);
                     document.getElementById('sub-expire-date').innerText = `تاريخ انتهاء وتجديد الاشتراك: ${exp.toLocaleDateString('ar-EG')}`;
                 }
 
-                // إدارة شارات الحساب (Active / Expired)
                 const badge = document.getElementById('sub-status-badge');
                 if (cData.status === 'active') {
                     badge.innerText = "نشط ومؤمن ✅";
@@ -327,16 +340,14 @@ async function executeAutomatedUpgrade(clinicId, transactionId) {
                     badge.className = "badge-status badge-trial";
                 }
 
-                // 4. تعبئة العدادات الحية وحساب نسب الـ Progress Bars بدقة رياضية
                 const setQuota = (id, current, max, barId) => {
                     document.getElementById(`cnt-${id}`).innerText = current.toLocaleString();
                     document.getElementById(`max-${id}`).innerText = max.toLocaleString();
-                    let percent = Math.round((current / max) * 100);
+                    let percent = max > 0 ? Math.round((current / max) * 100) : 0;
                     if (percent > 100) percent = 100;
                     const fill = document.getElementById(barId);
                     fill.style.width = `${percent}%`;
-                    
-                    // تغيير لون شريط التحميل لو الاستهلاك دخل في منطقة الخطر (أكبر من 85%)
+
                     if (percent >= 85) fill.style.background = 'var(--danger)';
                     else if (percent >= 60) fill.style.background = 'var(--warning)';
                 };
@@ -346,7 +357,6 @@ async function executeAutomatedUpgrade(clinicId, transactionId) {
                 setQuota('patients', currentP, maxP, 'bar-patients');
                 setQuota('whatsapp', currentW, maxW, 'bar-whatsapp');
 
-                // إخفاء شاشة التحميل الكبرى بالكامل لتبهر عين العميل بالبيانات الحية
                 document.getElementById('sub-loading-screen').style.display = 'none';
 
             } catch (err) {
