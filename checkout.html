@@ -141,18 +141,6 @@
             flex: 1;
         }
 
-        .gateway-note {
-            background: #f0f9ff;
-            border: 1px solid #bae6fd;
-            color: #0369a1;
-            padding: 12px 16px;
-            border-radius: 10px;
-            font-size: 13px;
-            font-weight: 600;
-            margin-bottom: 18px;
-            line-height: 1.5;
-        }
-
         .method-options-container {
             display: flex;
             flex-direction: column;
@@ -453,10 +441,6 @@
 
             <div class="payment-body">
                 <div id="payment-methods-selector">
-                    <div class="gateway-note">
-                        ✅ البوابة الإلكترونية الأساسية المعتمدة للسوق المصري: <strong>فوري (FawryPay)</strong> — بدلاً من Paymob، مع فصل مسار التحويل اليدوي (إنستا باي / محفظة / تحويل بنكي) لضمان تسجيل الطلبات بدقة.
-                    </div>
-
                     <h3 style="margin-bottom: 15px; font-weight: 800; font-size: 16px; color: var(--slate);">اختر طريقة الدفع المفضلة لديك:</h3>
 
                     <div class="method-options-container">
@@ -724,6 +708,30 @@
             }
         };
 
+        function extractRedirectUrl(data) {
+            if (!data || typeof data !== 'object') return '';
+            return (
+                data.redirectUrl ||
+                data.paymentUrl ||
+                data.checkoutUrl ||
+                data.url ||
+                (data.data && (data.data.redirectUrl || data.data.paymentUrl || data.data.checkoutUrl || data.data.url)) ||
+                ''
+            );
+        }
+
+        function extractFawryReference(data) {
+            if (!data || typeof data !== 'object') return '';
+            return (
+                data.referenceNumber ||
+                data.fawryRef ||
+                data.merchantRefNumber ||
+                data.reference ||
+                (data.data && (data.data.referenceNumber || data.data.fawryRef || data.data.reference)) ||
+                ''
+            );
+        }
+
         async function startSecurePaymentProcess() {
             const isAr = (localStorage.getItem('preferredLang') || 'ar') === 'ar';
             const checkedRadio = document.querySelector('input[name="pay_method"]:checked');
@@ -782,51 +790,45 @@
                     })
                 });
 
-                if (!paymentResponse.ok) {
-                    throw new Error(`HTTP_${paymentResponse.status}`);
+                const rawText = await paymentResponse.text();
+                let paymentData = null;
+                try {
+                    paymentData = rawText ? JSON.parse(rawText) : null;
+                } catch (parseErr) {
+                    console.error("Invalid JSON from Worker:", rawText);
+                    throw new Error(`INVALID_JSON_${paymentResponse.status}`);
                 }
 
-                const paymentData = await paymentResponse.json();
                 console.log("PAYMENT ROUTER RESPONSE:", paymentData);
 
-                if (!paymentData || !paymentData.success) {
-                    const errMsg = paymentData && paymentData.error
-                        ? paymentData.error
-                        : (isAr
-                            ? "تعذر بدء عملية الدفع لهذه الطريقة حالياً. جرّب طريقة أخرى أو التحويل اليدوي."
-                            : "Unable to initialize payment for this method.");
-                    alert("❌ " + errMsg);
-                    showSelectorView();
-                    return;
+                if (!paymentResponse.ok || !paymentData || paymentData.success === false) {
+                    const serverError =
+                        (paymentData && (paymentData.error || paymentData.message)) ||
+                        `HTTP_${paymentResponse.status}`;
+                    throw new Error(serverError);
                 }
 
-                // 1. تحويل مباشر لصفحة الدفع (FawryPay / Tap / PayPal)
-                if (paymentData.type === 'redirect' && paymentData.redirectUrl) {
+                const redirectUrl = extractRedirectUrl(paymentData);
+                if (redirectUrl) {
                     const currentUrl = window.location.href.split('#')[0].split('?')[0];
-                    if (paymentData.redirectUrl.trim() === currentUrl) {
-                        alert(isAr
-                            ? "❌ خطأ في رابط التوجيه: تم إرجاع نفس صفحة الدفع بدلاً من رابط البوابة."
-                            : "❌ Invalid redirect URL returned by payment router."
-                        );
-                        showSelectorView();
-                        return;
+                    if (redirectUrl.trim() === currentUrl) {
+                        throw new Error("SELF_REDIRECT_LOOP");
                     }
-
                     document.getElementById('loader-status-text').innerText = isAr
                         ? "جاري تحويلك إلى بوابة الدفع الآمنة..."
                         : "Redirecting to secure payment portal...";
-                    window.location.href = paymentData.redirectUrl;
+                    window.location.href = redirectUrl;
                     return;
                 }
 
-                // 2. كود سداد فوري (Fawry Reference Code)
-                if (paymentData.type === 'fawry_reference' && paymentData.referenceNumber) {
+                const fawryRef = extractFawryReference(paymentData);
+                if (fawryRef) {
                     document.getElementById('gateway-loading-screen').innerHTML = `
                         <div class="fawry-reference-card">
                             <div style="font-size: 46px;">🧾</div>
                             <h3 style="font-weight: 900; color: var(--dark); margin-top: 8px;">تم إصدار كود الدفع عبر فوري (FawryPay)</h3>
                             <p style="color: var(--gray); font-size: 14px; margin-top: 6px;">استخدم الرقم المرجعي التالي للسداد في المدة المحددة:</p>
-                            <div class="fawry-code">${String(paymentData.referenceNumber)}</div>
+                            <div class="fawry-code">${String(fawryRef)}</div>
                             <p style="font-size: 13px; color: var(--slate);">المبلغ المستحق: <strong>${Number(plan.price || 0).toLocaleString()} ج.م</strong></p>
                             <button type="button" onclick="window.location.href='home.html'" style="margin-top: 18px; width: 100%; max-width: 280px; padding: 12px; background: var(--dark); color: #fff; border: none; border-radius: 10px; font-weight: bold; cursor: pointer;">
                                 العودة للوحة التحكم
@@ -836,27 +838,26 @@
                     return;
                 }
 
-                // 3. تضمين iframe إن وجد رابط مباشر من الاستجابة
-                if (paymentData.type === 'iframe' && paymentData.iframeUrl) {
+                const iframeUrl =
+                    paymentData.iframeUrl ||
+                    (paymentData.data && paymentData.data.iframeUrl) ||
+                    '';
+                if (iframeUrl) {
                     document.getElementById('gateway-loading-screen').style.display = 'none';
                     const iframeContainer = document.getElementById('payment-iframe-container');
-                    iframeContainer.src = paymentData.iframeUrl;
+                    iframeContainer.src = iframeUrl;
                     iframeContainer.style.display = 'block';
                     return;
                 }
 
-                // أي رد غير متوقع يمنع الدخول في loop ويرجع المستخدم لاختيار الطريقة
-                alert(isAr
-                    ? "⚠️ تم استلام استجابة غير مكتملة من بوابة الدفع. يرجى المحاولة مرة أخرى أو اختيار التحويل اليدوي."
-                    : "⚠️ Incomplete response from payment gateway."
-                );
-                showSelectorView();
+                throw new Error("MISSING_REDIRECT_OR_REFERENCE");
 
             } catch (err) {
-                console.error("Payment Gateway Connection Failed:", err);
+                console.error("Payment Gateway Error:", err);
+                const reason = err && err.message ? err.message : 'UNKNOWN_ERROR';
                 alert(isAr
-                    ? "❌ تعذر الاتصال ببوابة الدفع حالياً. تحقق من الاتصال بالإنترنت أو استخدم التحويل اليدوي (إنستا باي / فودافون كاش)."
-                    : "❌ Failed to connect to payment gateway."
+                    ? `❌ تعذر إتمام طلب الدفع الإلكتروني (${reason}). يمكنك إعادة المحاولة أو استخدام التحويل اليدوي (إنستا باي / فودافون كاش).`
+                    : `❌ Payment request failed (${reason}).`
                 );
                 showSelectorView();
             }
@@ -932,7 +933,7 @@
                 console.error("Reference Save Error:", error);
                 const detail = error && error.message ? ` (${error.message})` : '';
                 alert(isAr
-                    ? `❌ تعذر حفظ الطلب في قاعدة البيانات${detail}. تحقق من صلاحيات Firestore أو جودة الاتصال.`
+                    ? `❌ تعذر حفظ الطلب في قاعدة البيانات${detail}. تأكد من قواعد أمان Firestore الخاصة بـ PendingPayments.`
                     : `❌ Database error${detail}.`
                 );
                 showSelectorView();
