@@ -205,19 +205,19 @@
             <div class="pricing-card popular">
                 <div class="popular-badge">الأكثر طلباً وتوفيراً 🔥</div>
                 <h3 class="plan-name">Growth</h3>
-                <p class="plan-desc">استقرار أكبر وتوفير ضخم للعيادة التي تعتمد على النظام.</p>
+                <p class="plan-desc">استقرار أكبر وقوة تشغيل متكاملة للعيادة المتنامية.</p>
                 <div class="plan-price" style="color: var(--primary-dark);">1,999<span class="plan-currency">ج.م</span></div>
-                <div class="plan-duration" style="text-align:center;">/ كل 3 شهور (ربع سنوي)</div>
+                <div class="plan-duration" style="text-align:center;">/ شهرياً</div>
                 <ul class="plan-features">
                     <li>إدارة حتى 3 فروع</li>
                     <li>حتى 10 مستخدمين</li>
                     <li>سعة مرضى 20,000 مريض</li>
-                    <li>2,000 رسالة واتساب (خلال الفترة)</li>
+                    <li>2,000 رسالة واتساب (شهرياً)</li>
                     <li>تقارير جرد ومصروفات دقيقة</li>
                     <li>تحكم دقيق في الصلاحيات (IAM)</li>
                     <li style="font-weight:bold; color:var(--dark);">أولوية في الدعم الفني (Priority)</li>
                 </ul>
-                <button class="btn-subscribe btn-primary" onclick="selectPlan('growth', 'quarterly', 1999, 'ربع سنوي', 3, 10, 20000, 2000)">اختيار الباقة 🚀</button>
+                <button class="btn-subscribe btn-primary" onclick="selectPlan('growth', 'monthly', 1999, 'شهرياً', 3, 10, 20000, 2000)">اختيار الباقة 🚀</button>
             </div>
 
             <div class="pricing-card">
@@ -261,31 +261,30 @@
     </div>
 
     <script>
-        // 🔴 دالة الاختيار (الكوبري لصفحة الدفع) 🔴
         function selectPlan(planId, packageType, price, durationText, maxBranches, maxUsers, maxPatients, maxWhatsapp) {
-            
-            // إنشاء كائن (Object) شايل كل تفاصيل الباقة اللي الدكتور اختارها
+            const isGrowth = planId === 'growth';
+            const finalPackageType = isGrowth ? 'monthly' : packageType;
+            const finalDurationText = isGrowth ? 'شهرياً' : durationText;
+            const finalPrice = isGrowth ? 1999 : price;
+
             const selectedPackageInfo = {
-                planId: planId,                 // مثلاً: growth
-                packageType: packageType,       // مثلاً: quarterly
-                price: price,                   // 1999
-                durationText: durationText,     // "ربع سنوي"
+                planId: planId,
+                packageType: finalPackageType,
+                durationText: finalDurationText,
+                durationMonths: isGrowth ? 1 : (finalPackageType === 'quarterly' ? 3 : (finalPackageType === 'yearly' ? 12 : 1)),
+                price: finalPrice,
                 limits: {
-                    branches: maxBranches,
-                    users: maxUsers,
-                    patients: maxPatients,
-                    whatsapp: maxWhatsapp
+                    branches: isGrowth ? 3 : maxBranches,
+                    users: isGrowth ? 10 : maxUsers,
+                    patients: isGrowth ? 20000 : maxPatients,
+                    whatsapp: isGrowth ? 2000 : maxWhatsapp
                 }
             };
 
-            // تخزينها في متصفح الدكتور مؤقتاً عشان صفحة الدفع تقرأها
             sessionStorage.setItem('selectedCheckoutPlan', JSON.stringify(selectedPackageInfo));
-
-            // توجيه الدكتور لصفحة الدفع الآلية
             window.location.href = 'checkout.html';
         }
 
-        // حماية: التأكد إن الدكتور داخل بحساب عيادة مش داخل يتفرج من بره
         window.onload = () => {
             const clinicId = sessionStorage.getItem('clinicId');
             if (!clinicId || clinicId === 'default') {
